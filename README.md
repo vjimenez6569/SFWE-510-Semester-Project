@@ -1,35 +1,44 @@
-
-# Wynter Market — Semester Project Phase 2
+# Wynter Market — Semester Project Phase 3
 
 **Course:** SFWE 510 — Cloud Native Software Engineering  
 **Project:** Wynter Market — E-Commerce Microservices Application  
-**Phase:** 2 — Security, Service Discovery, and Performance Testing  
+**Phase:** 3 — Asynchronous Messaging, Distributed Tracing, and Cloud Deployment  
 
 ## About
 
-Wynter Market is an e-commerce application built using Spring Boot microservices. Phase 2 focuses on securing the application with **Keycloak**, **Spring Security**, and **OAuth 2.0/OpenID Connect**, demonstrating communication between services, and testing scalability.
+Wynter Market is an e-commerce application built using Spring Boot microservices. Phase 3 focuses on implementing asynchronous communication between microservices, collecting and visualizing distributed traces, performing stress testing, and deploying the completed application to the cloud.
 
-The application consists of these main components:
+This phase builds upon the functionality implemented in Phases 1 and 2, including centralized configuration, service discovery, API routing, authentication, and authorization.
 
-- **Keycloak:** Manages user accounts, authentication, roles, access tokens, registration, and password recovery.
-- **Gateway Server:** Routes incoming API requests to the appropriate microservices.
-- **Product Service:** Manages products and inventory.
-- **Order Service:** Creates and manages customer orders and communicates with Product Service.
-- **Customer Service:** Handles customer-related application data.
-- **Config Server:** Provides centralized configuration.
-- **Eureka Server:** Registers and discovers microservices.
-- **PostgreSQL:** Stores application data.
-- **Nginx Frontend:** Hosts the Wynter Market storefront.
+Phase 3 demonstrates:
 
-Phase 2 demonstrates:
+- **Asynchronous Messaging:** Apache Kafka and Spring Cloud Stream enable event-driven communication between the Order Service and Customer Service.
+- **Distributed Tracing:** Micrometer Tracing and Zipkin collect and visualize requests across microservices.
+- **Stress Testing:** Gatling generates concurrent requests and measures application performance.
+- **Cloud Deployment:** The completed application is deployed to AWS EC2 using Docker Compose.
+- **Public Accessibility:** Nginx, DuckDNS, and Let's Encrypt provide public access through HTTPS.
 
-- **Authentication:** Users sign in through Keycloak and receive JWT access tokens.
-- **Authorization:** CUSTOMER and ADMIN permissions restrict protected operations.
-- **User Registration:** New customers can register for an account.
-- **Password Reminder:** Customers can request a password reset through Keycloak's email workflow.
-- **Bearer-Token Propagation:** Order Service forwards the incoming Authorization header to Product Service using WebClient.
-- **Service Discovery:** Eureka and Spring Cloud LoadBalancer allow services to locate each other.
-- **Stress Testing:** Gatling simulates concurrent requests and generates performance reports.
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Spring Boot | Microservice development |
+| Spring Cloud Config | Centralized configuration |
+| Netflix Eureka | Service discovery |
+| Spring Cloud Gateway | API routing |
+| Keycloak | Authentication and authorization |
+| PostgreSQL | Application data storage |
+| Apache Kafka | Asynchronous messaging |
+| Apache Zookeeper | Kafka coordination |
+| Spring Cloud Stream | Message production and consumption |
+| Micrometer Tracing | Distributed trace collection |
+| Zipkin | Distributed trace visualization |
+| Gatling | Performance and stress testing |
+| Docker Compose | Container orchestration |
+| AWS EC2 | Cloud hosting |
+| Nginx | Frontend hosting and reverse proxy |
+| DuckDNS | Public domain name |
+| Let's Encrypt | HTTPS certificate |
 
 ## Prerequisites
 
@@ -37,10 +46,10 @@ Make sure the following are installed:
 
 - Java 21
 - Apache Maven
-- Docker Desktop
+- Docker and Docker Compose
 - Git
 - Postman (for API testing)
-- A test email account for the password-reset demonstration
+- AWS account (for cloud deployment)
 
 ## Project Structure
 
@@ -55,23 +64,14 @@ WynterMarket-Semester-Project/
 ├── frontend/
 ├── performance-tests/
 ├── docker/
+│   ├── keycloak/
 │   ├── docker-compose.yml
+│   ├── docker-compose.aws.yml
 │   ├── init.sql
 │   └── data.sql
 ├── pom.xml
 └── README.md
 ```
-
-### Verify Java and Maven
-
-Open PowerShell and run:
-
-```powershell
-java -version
-mvn -version
-```
-
-Verify that Maven is using Java 21.
 
 ## Run the Application
 
@@ -79,94 +79,112 @@ Run the following commands from the **project root** unless otherwise specified.
 
 ### 1. Build the Application
 
-Make sure Docker Desktop is running:
+Make sure Docker is running and the required environment variables are configured in `docker/.env`.
 
 ```powershell
 mvn clean package -DskipTests
 ```
 
-Build the Docker images using the Dockerfiles and image names configured in the project. If the Spotify Dockerfile Maven plugin works in your environment, you can use:
+### 2. Build the Docker Images
 
 ```powershell
-mvn dockerfile:build
+docker compose --env-file docker/.env -f docker/docker-compose.yml build
 ```
 
-**Note:** If the Dockerfile Maven plugin fails with an `AccessDeniedException` under `target/docker`, build images directly with `docker build` instead. Ensure the resulting image tags match those referenced by Docker Compose.
-
-### 2. Start Docker Containers
+### 3. Start Docker Containers
 
 ```powershell
-docker compose -f docker/docker-compose.yml up -d
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 ```
 
 Allow the services time to initialize and register with Eureka.
 
-### 3. Verify Containers
+### 4. Verify Containers
 
 ```powershell
-docker compose -f docker/docker-compose.yml ps
+docker ps -a
 ```
 
-### 4. Access the Services
+### 5. Access the Services
 
-| Service | URL |
+| Service | Local URL |
 |---|---|
 | Wynter Market Frontend | http://localhost:3000 |
 | Keycloak | http://localhost:8080 |
 | Config Server | http://localhost:8071 |
 | Eureka Dashboard | http://localhost:8073 |
 | Gateway Server | http://localhost:8072 |
-| Gateway Routes (if actuator endpoint is exposed) | http://localhost:8072/actuator/gateway/routes |
+| Zipkin Dashboard | http://localhost:9411 |
 
-## Keycloak Configuration
+## AWS Cloud Deployment
 
-### 1. Configure the Realm and Client
+The completed application is deployed to an AWS EC2 instance using Docker Compose.
 
-Open the Keycloak Administration Console and verify the following settings:
+### Deployment Configuration
 
-| Setting | Value |
+| Resource | Configuration |
 |---|---|
-| Realm | `wyntermarket` |
-| Client ID | `wyntermarket-project` |
-| Protocol | `openid-connect` |
-| Direct Access Grants | Enabled if testing password-grant token requests in Postman |
+| Cloud Provider | Amazon Web Services (AWS) |
+| Service | EC2 |
+| Region | US East (Ohio) — us-east-2 |
+| Instance Type | m7i-flex.large |
+| Operating System | Ubuntu 24.04 LTS |
+| Memory | 8 GiB |
+| Storage | 40 GiB |
+| Public Domain | wyntermarket.duckdns.org |
+| Reverse Proxy | Nginx |
+| HTTPS Certificate | Let's Encrypt |
 
-The client must be configured consistently with the application's Spring Security settings and frontend authentication flow.
+The AWS deployment uses an additional Docker Compose configuration file to configure memory allocation, authentication URLs, and deployment-specific settings.
 
-### 2. Configure Roles and Permissions
+### Start the AWS Deployment
 
-Use test accounts with CUSTOMER and ADMIN permissions. The application code references client authorities including:
+From the project directory on the EC2 instance:
 
-- `PLACE_ORDERS`
-- `VIEW_OWN_ORDERS`
-- `MANAGE_ORDERS`
-- `MANAGE_PRODUCTS`
+```bash
+mvn clean package -DskipTests
 
-Confirm that the test users receive the expected authorities in their JWT claims. The exact Keycloak role hierarchy and composite-role assignments should match the realm configuration used by your deployment.
+docker compose --env-file docker/.env \
+  -f docker/docker-compose.yml \
+  -f docker/docker-compose.aws.yml build
 
-### 3. Configure Test Users
+docker compose --env-file docker/.env \
+  -f docker/docker-compose.yml \
+  -f docker/docker-compose.aws.yml up -d
+```
 
-Prepare at least two users:
+The AWS environment requires the corresponding Keycloak realm, frontend authentication, SMTP, Nginx, DNS, and HTTPS configurations.
 
-| User | Purpose |
-|---|---|
-| CUSTOMER test user | Browse products, create orders, and view their own orders |
-| ADMIN test user | Demonstrate protected product and order management operations |
+### Public Application
 
-### 4. Configure Password Recovery
+The deployed application can be accessed at:
 
-In Keycloak, configure the realm's SMTP settings and enable the password-reset workflow. Use a test email inbox and avoid committing SMTP passwords or application credentials to the repository.
+https://wyntermarket.duckdns.org
 
-## Test Authentication and Authorization
+The application is publicly accessible through HTTPS, while supporting services such as Eureka, Kafka, PostgreSQL, Config Server, and Zipkin are not directly exposed to the internet.
 
-Use Postman to verify the application security features.
+### Verify the Deployment
 
-### 1. Generate Access Tokens
+```bash
+docker ps -a
+```
+
+Test the public Product API:
+
+```bash
+curl -i https://wyntermarket.duckdns.org/api/v1/product
+```
+
+A successful request returns `200 OK` and the available products.
+
+## Test Authentication Using Postman
+
+### 1. Generate an Access Token
 
 Create a POST request:
 
 ```http
-POST http://localhost:8080/realms/wyntermarket/protocol/openid-connect/token
+POST https://wyntermarket.duckdns.org/auth/realms/wyntermarket/protocol/openid-connect/token
 ```
 
 Under **Body**, select `x-www-form-urlencoded`:
@@ -178,20 +196,43 @@ Under **Body**, select `x-www-form-urlencoded`:
 | `username` | CUSTOMER or ADMIN test username |
 | `password` | Corresponding test password |
 
-Send a separate request for each test user. With Direct Access Grants enabled and valid credentials, the response should contain an `access_token`. Store tokens in Postman variables such as `customerToken` and `adminToken`; do not include them in screenshots or commits.
+Save the returned access token and use it as a Bearer Token for protected API requests.
 
 ### 2. Test Public Product Endpoint
 
 ```http
-GET http://localhost:8072/v1/product
+GET https://wyntermarket.duckdns.org/api/v1/product
 ```
 
-Use **No Auth**. The Product Service security configuration allows GET requests to `/v1/product/**` without authentication. Expect `200 OK` if the service is available.
+No authentication is required for this request.
 
-### 3. Test Protected Product Operations
+## Test Asynchronous Messaging Using Kafka
+
+Apache Kafka enables asynchronous communication between the Order Service and Customer Service. When an order is created, the Order Service publishes an `ORDER_CREATED` event, which is consumed by the Customer Service.
+
+### 1. Verify Kafka Topics
+
+```bash
+docker exec docker-kafka-1 kafka-topics \
+  --bootstrap-server kafka:9092 \
+  --list
+```
+
+### 2. Monitor Producer and Consumer Logs
+
+```bash
+docker compose --env-file docker/.env \
+  -f docker/docker-compose.yml \
+  -f docker/docker-compose.aws.yml \
+  logs -f --tail 0 orderservice customer-service
+```
+
+### 3. Create an Order
+
+Using Postman, send the following request with a valid CUSTOMER Bearer Token:
 
 ```http
-POST http://localhost:8072/v1/product
+POST https://wyntermarket.duckdns.org/api/v1/order
 Content-Type: application/json
 ```
 
@@ -199,198 +240,152 @@ Example request body:
 
 ```json
 {
-  "productName": "Phase 2 Demo Product",
-  "description": "Product used for the security demonstration",
-  "category": "Electronics",
-  "price": 29.99,
-  "quantity": 20
-}
-```
-
-Test with different credentials:
-
-| Authentication | Expected behavior |
-|---|---|
-| No token | `401 Unauthorized` |
-| CUSTOMER token | `403 Forbidden` if the controller enforces `MANAGE_PRODUCTS` |
-| ADMIN token | Product created if the user has the required permission |
-
-**Note:** Product Service's security filter chain requires authentication for protected `/v1/**` operations. ADMIN-only enforcement also depends on controller-level permission annotations.
-
-### 4. Test Order Authorization
-
-```http
-POST http://localhost:8072/v1/order
-Content-Type: application/json
-```
-
-Use a CUSTOMER token with the `PLACE_ORDERS` authority and an existing product ID:
-
-```json
-{
   "items": [
     {
-      "productId": "<EXISTING_PRODUCT_ID>",
+      "productId": "11111111-1111-1111-1111-111111111111",
       "quantity": 1
     }
   ]
 }
 ```
 
-The `OrderController` requires `PLACE_ORDERS` for order creation. A successful request normally returns `200 OK` and an order with status `NEW`. Without a valid token, the protected request should be rejected.
+Make sure the product exists and has sufficient inventory.
 
-## Test User Registration
+### 4. Verify Message Production and Consumption
 
-1. Open http://localhost:3000.
-2. Sign out of any existing account.
-3. Select **Create Account** or the configured Keycloak registration link.
-4. Register a new test customer with a unique username and email.
-5. Complete the registration flow.
-6. Sign in using the new account.
-7. Verify the new user in Keycloak and confirm the appropriate customer permissions.
+Return to the terminal and verify that both services display the corresponding event.
 
-The specific registration screen depends on the frontend and Keycloak realm configuration.
-
-## Test Password Reminder
-
-1. Sign out of Wynter Market.
-2. Select **Forgot Password** on the login flow.
-3. Enter the registered test email address.
-4. Open the password-reset message in the test inbox.
-5. Follow the reset link and set a new password.
-6. Sign in with the updated password.
-
-This demonstration requires working SMTP settings and a valid reset-password flow in Keycloak.
-
-## Test Bearer-Token Propagation
-
-When a customer creates an order, the original Authorization header is forwarded to Product Service during the product lookup.
-
-The existing implementation passes the token through these classes:
-
-1. **OrderController:** Reads `@RequestHeader("Authorization") String token`.
-2. **OrderService:** Passes the bearer token into `createOrder()` and `productLookup.get()`.
-3. **ProductLookup:** Adds `.header(HttpHeaders.AUTHORIZATION, token)` to the outgoing WebClient request.
-
-### 1. Monitor Service Logs
-
-```powershell
-docker compose -f docker/docker-compose.yml logs -f --tail=20 orderservice productservice
-```
-
-### 2. Create an Authenticated Order
-
-Send the order POST request using a valid CUSTOMER token and an in-stock product.
-
-### 3. Verify Propagation
-
-If temporary, non-sensitive logging has been added to both services, verify that Order Service reports forwarding a bearer header and Product Service reports receiving one.
-
-The Product Service's GET product endpoint is public, so a successful product lookup alone does **not** prove that a JWT was required. The code and logs demonstrate forwarding and receipt. Never log the complete access token.
-
-**Inventory note:** Order Service uses a separate `X-Inventory-Secret` header for inventory reserve/restore calls; these are distinct from the customer JWT product lookup.
-
-## Test Eureka Service Discovery
-
-### 1. Verify Registered Services
-
-Open the Eureka Dashboard:
+Example:
 
 ```text
-http://localhost:8073
+[kafka PRODUCER] ORDER_CREATED: <ORDER_ID>
+[KAFKA CONSUMER] ORDER_CREATED: <ORDER_ID>
 ```
 
-Confirm that the expected microservices appear in the registry.
-
-### 2. Test Gateway Routing
-
-```http
-GET http://localhost:8072/v1/product
-```
-
-The request should succeed when Gateway and Product Service are healthy.
-
-### 3. Scale Product Service
-
-If the Compose configuration supports multiple replicas without fixed-port or container-name conflicts:
-
-```powershell
-docker compose -f docker/docker-compose.yml up -d --scale productservice=2
-```
-
-Refresh Eureka to verify both instances are registered. Send requests through Gateway and inspect per-instance logs to confirm distribution if demonstrating load balancing.
-
-### 4. Test Availability
-
-Stop one replica, wait for Eureka and Gateway to update their instance lists, and retry the product GET request. The request should continue working through the healthy replica if the route is load-balanced.
-
-Restore both instances:
-
-```powershell
-docker compose -f docker/docker-compose.yml up -d --scale productservice=2
-```
+Both messages should contain the same order ID, demonstrating successful asynchronous communication between the microservices.
 
 ## Test Performance Using Gatling
 
+Gatling is used to evaluate the performance of the application deployed on AWS and generate requests for distributed tracing.
+
 ### 1. Run the Simulation
 
-Navigate to the `performance-tests` module or directory containing the Gatling simulation.
+Navigate to the `performance-tests` directory:
 
 ```powershell
-mvn gatling:test "-Dgatling.simulationClass=com.wyntermarket.performance.ProductSimulation" "-Dusers=100" "-Dduration=60"
+cd performance-tests
 ```
 
-This command assumes the simulation class and user/duration properties match the current test implementation.
+The simulation supports a configurable product endpoint through the `productPath` property.
 
-### 2. Review the Results
+Execute the stress test:
 
-Open the generated Gatling HTML report and review:
+```powershell
+mvn gatling:test "-Dgatling.simulationClass=com.wyntermarket.performance.ProductSimulation" "-DbaseUrl=https://wyntermarket.duckdns.org" "-DproductPath=/api/v1/product" "-Dusers=25" "-Dduration=60"
+```
+
+### 2. Test Configuration
+
+| Parameter | Value |
+|---|---|
+| Virtual Users per Second | 25 |
+| Duration | 60 seconds |
+| Expected Requests | 1,500 |
+| Maximum Failure Rate | Below 1% |
+| 95th Percentile Response Time | Below 2,000 ms |
+
+### 3. Review the Results
+
+Open the generated HTML report located under:
+
+```text
+performance-tests/target/gatling/
+```
+
+Review the following metrics:
 
 - Total requests
 - Successful and failed requests
-- Average and percentile response times
+- Average response time
+- Percentile response times
 - Requests per second
+- Performance assertion results
 
-If reports for one and two Product Service replicas are available, compare the measured results to evaluate scaling. Do not assume performance improved without checking the reports.
+## Test Distributed Tracing Using Zipkin
+
+Micrometer Tracing and Zipkin are used to collect and visualize requests across the microservices.
+
+### 1. Access Zipkin
+
+For the AWS deployment, establish an SSH tunnel from PowerShell:
+
+```powershell
+ssh -i "<PATH_TO_SSH_KEY>" -N -L 8073:127.0.0.1:8073 -L 9411:127.0.0.1:9411 ubuntu@<EC2_PUBLIC_IP>
+```
+
+Open the following dashboards:
+
+| Service | URL |
+|---|---|
+| Eureka | http://localhost:8073 |
+| Zipkin | http://localhost:9411 |
+
+### 2. Generate Distributed Traces
+
+Send requests through Postman or execute the Gatling stress test against the public Product API.
+
+### 3. Visualize Distributed Traces
+
+In the Zipkin dashboard:
+
+1. Select `gatewayserver` as the service name.
+2. Select a lookback period covering the stress test.
+3. Click **Run Query**.
+4. Open a trace containing the Gateway Server and Product Service.
+5. Review the trace ID, spans, service names, and execution times.
+
+A specific request can also be located by copying its trace ID from the application logs into Zipkin.
+
+Distributed tracing provides visibility into communication between microservices and helps identify performance bottlenecks and troubleshoot requests.
 
 ## Stop the Application
 
-To stop and remove containers:
+### Local Deployment
 
 ```powershell
-docker compose -f docker/docker-compose.yml down
+docker compose --env-file docker/.env -f docker/docker-compose.yml stop
 ```
 
-To start the application again:
+### AWS Deployment
 
-```powershell
-docker compose -f docker/docker-compose.yml up -d
+```bash
+docker compose --env-file docker/.env \
+  -f docker/docker-compose.yml \
+  -f docker/docker-compose.aws.yml stop
 ```
 
-Do not use `down -v` unless you intentionally want to delete persistent database volumes.
+Use `start` instead of `stop` to restart the existing containers.
+
+The EC2 instance can also be stopped through the AWS Console when the application is not needed.
+
+**Note:** The public IP address may change when the EC2 instance is restarted. Update the DuckDNS configuration if necessary.
+
+Do not use `down -v` unless you intentionally want to remove persistent database volumes.
 
 ## Rebuild After Changes
 
-After changing Java source code:
+After modifying Java source code:
 
 ```powershell
 mvn clean package -DskipTests
 ```
 
-Build the affected Docker images with the project's configured image names, then recreate the updated services. For example:
+Rebuild and recreate the affected containers using the appropriate Docker Compose configuration.
 
-```powershell
-docker compose -f docker/docker-compose.yml up -d --no-deps --force-recreate orderservice productservice
-```
+Frontend changes do not require rebuilding the Java microservices because the frontend files are mounted directly into the Nginx container.
 
-If Docker Compose builds images directly from source, include `--build`. If it references prebuilt images, build and tag those images first.
+## Conclusion
 
-For troubleshooting, inspect logs:
+Phase 3 completes the development and cloud deployment of Wynter Market. The application demonstrates a cloud-native microservice architecture with centralized configuration, service discovery, authentication, asynchronous messaging, performance testing, and distributed tracing.
 
-```powershell
-docker compose -f docker/docker-compose.yml logs --tail=100 orderservice productservice gatewayserver
-```
-
-## Phase 3
-
-See [PHASE3.md](PHASE3.md) for messaging, Zipkin, Gatling and cloud deployment steps.
+The completed application is deployed on AWS and publicly accessible through HTTPS.
