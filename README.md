@@ -390,3 +390,7 @@ For troubleshooting, inspect logs:
 ```powershell
 docker compose -f docker/docker-compose.yml logs --tail=100 orderservice productservice gatewayserver
 ```
+
+## Phase 3
+
+See [PHASE3.md](PHASE3.md) for messaging, Zipkin, Gatling and cloud deployment steps.

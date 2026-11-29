@@ -13,6 +13,7 @@ public class GatewaySecurity {
     return http.csrf(ServerHttpSecurity.CsrfSpec::disable)
         .authorizeExchange(ex -> ex
             .pathMatchers("/auth/**", "/actuator/health").permitAll()
+            .pathMatchers(HttpMethod.GET, "/actuator/gateway/routes").authenticated()
             .pathMatchers(HttpMethod.GET, "/v1/product/**").permitAll()
             .pathMatchers("/v1/**").authenticated()
             .anyExchange().denyAll())

@@ -34,13 +34,17 @@ public class ProductLookup {
         "[TOKEN PROPAGATION] Order Service forwarding JWT: {}",
         token != null && token.startsWith("Bearer "));
 
-    return breakers.create("productLookup").run(() -> client.build().get()
+    var snapshot = io.micrometer.context.ContextSnapshotFactory.builder().build().captureAll();
+    return breakers.create("productLookup").run(() -> {
+      try (var scope = snapshot.setThreadLocals()) {
+        return client.build().get()
         .uri("http://product-service/v1/product/{id}", productId)
         .header(HttpHeaders.AUTHORIZATION, token)
         .retrieve()
         .bodyToMono(ProductDetails.class)
-        .block(),
-        ex -> {
+        .block();
+      }
+    }, ex -> {
           throw new ResponseStatusException(
               HttpStatus.SERVICE_UNAVAILABLE,
               "Product verification unavailable",
@@ -61,7 +65,10 @@ public class ProductLookup {
 class ProductLookupConfiguration {
   @Bean
   @LoadBalanced
-  WebClient.Builder loadBalancedWebClient() {
-    return WebClient.builder();
+  WebClient.Builder loadBalancedWebClient(
+      org.springframework.beans.factory.ObjectProvider<org.springframework.boot.web.reactive.function.client.WebClientCustomizer> customizers) {
+    WebClient.Builder builder = WebClient.builder();
+    customizers.orderedStream().forEach(customizer -> customizer.customize(builder));
+    return builder;
   }
 }

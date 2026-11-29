@@ -1,4 +1,14 @@
 spring:
+  activemq:
+    broker-url: ${JMS_BROKER_URL:tcp://localhost:61616}
+  cloud:
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+      bindings:
+        orderCreated-out-0:
+          destination: order-created
   application:
     name: order-service
 
@@ -10,3 +20,14 @@ spring:
 inventory:
   internal:
     secret: ${INVENTORY_INTERNAL_SECRET:local-demo-inventory-secret-change-me}
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+orders:
+  messaging: ${ORDER_MESSAGING:kafka}
