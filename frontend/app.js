@@ -277,7 +277,18 @@ async function apiRequest(path, options = {}) {
         return null;
     }
 
-    return response.json();
+    const contentType = response.headers.get('content-type') || '';
+    const body = await response.text();
+
+    if (!body) {
+        return null;
+    }
+
+    if (contentType.includes('application/json') || contentType.includes('+json')) {
+        return JSON.parse(body);
+    }
+
+    return body;
 }
 
 // Signs out of the application and Keycloak.

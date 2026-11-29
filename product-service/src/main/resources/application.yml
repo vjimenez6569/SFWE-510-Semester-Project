@@ -10,3 +10,11 @@ spring:
 inventory:
   internal:
     secret: ${INVENTORY_INTERNAL_SECRET:local-demo-inventory-secret-change-me}
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}

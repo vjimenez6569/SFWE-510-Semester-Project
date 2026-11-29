@@ -29,6 +29,9 @@ public class OrderService {
     @Autowired
     private ServiceConfig config;
 
+    @Autowired
+    private org.springframework.context.ApplicationEventPublisher events;
+
     public List<CustomerOrder> listFor(org.springframework.security.oauth2.jwt.Jwt jwt) {
         boolean admin = hasAdmin(jwt);
         return getOrders().stream().filter(order -> admin || jwt.getSubject().equals(order.getCustomerId())).toList();
@@ -42,6 +45,7 @@ public class OrderService {
         return order;
     }
 
+    @Transactional
     public CustomerOrder createFor(CustomerOrder order, String token, org.springframework.security.oauth2.jwt.Jwt jwt) {
         order.setCustomerId(jwt.getSubject());
         String name = jwt.getClaimAsString("preferred_username");
@@ -110,6 +114,7 @@ public class OrderService {
         productLookup.adjustStock(requested, false);
         try {
             CustomerOrder savedOrder = orderRepository.saveAndFlush(order);
+            events.publishEvent(new com.ecommerce.order.messaging.OrderCreated(savedOrder.getOrderId()));
             return savedOrder.withComment(config.getProperty());
         } catch (RuntimeException error) {
             try {

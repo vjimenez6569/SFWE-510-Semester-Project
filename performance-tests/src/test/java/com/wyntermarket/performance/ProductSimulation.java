@@ -25,7 +25,7 @@ public class ProductSimulation extends Simulation {
         var browseProducts = scenario("Browse Wynter Market Products")
             .exec(
                 http("GET Product Catalog")
-                    .get("/v1/product")
+                    .get(System.getProperty("productPath", "/v1/product"))
                     .check(status().is(200))
             )
             .pause(1, 3);
